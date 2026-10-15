@@ -42,8 +42,6 @@ public class OutlineRender {
         .withLocation(XRay.id("pipeline/lines_no_depth"))
         .build();
 
-	private static final RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.LINES);
-
 	private static final Map<ChunkPos, VBOHolder> vertexBuffers = new HashMap<>();
 
 	private static final Set<ChunkPos> chunksToRefresh = Collections.synchronizedSet(new HashSet<>());
@@ -85,6 +83,7 @@ public class OutlineRender {
 			chunksToRefresh.clear();
 		}
 
+		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.LINES);
 		GpuBufferSlice noFog = ((GameRendererAccessor) Minecraft.getInstance().gameRenderer).getFogRenderer().getBuffer(FogRenderer.FogMode.NONE);
 
 		// Clone the entrySet to avoid concurrent modification exceptions
