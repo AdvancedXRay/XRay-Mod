@@ -37,6 +37,11 @@ repositories {
     }
 }
 
+dependencies {
+//    runtimeOnly "curse.maven:irisshaders-455508:${iris_version}"
+//    runtimeOnly "curse.maven:sodium-394468:${sodium_version}"
+}
+
 java {
     withSourcesJar()
 }

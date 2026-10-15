@@ -65,6 +65,12 @@ subprojects {
             version: version,
     ]
 
+    repositories {
+        maven {
+            url = "https://cursemaven.com/"
+        }
+    }
+
     processResources {
         inputs.properties replaceProperties
 

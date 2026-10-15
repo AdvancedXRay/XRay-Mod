@@ -1,3 +1,9 @@
+## [26.3.0.5]
+
+### Fixed
+* Fixed rendering not working when improved transparency is enabled in video settings. Thanks to [#395](https://github.com/AdvancedXRay/XRay-Mod/issues/395) for reporting.
+* Added back Iris compatability. Crashing with Iris enabled atm but I'm pretty sure Iris will fix it on their end.
+
 ## [26.3.0.4]
 
 ### Fixed
