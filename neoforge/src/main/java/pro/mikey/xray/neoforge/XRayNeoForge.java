@@ -44,8 +44,8 @@ public class XRayNeoForge {
 		event.registerAboveAll(GUI_LAYER_ID, (guiGraphics, tickCounter) -> HudOverlay.renderGameOverlayEvent(guiGraphics));
 	}
 
-	private void onWorldRenderLast(RenderLevelStageEvent.AfterWeather event) {
-		OutlineRender.renderBlocks(event.getRenderPass());
+	private void onWorldRenderLast(RenderLevelStageEvent.AfterLevel event) {
+		OutlineRender.renderToMainTarget(event.getModelViewMatrix());
 	}
 
 	private void registerRenderPipeline(RegisterRenderPipelinesEvent event) {
