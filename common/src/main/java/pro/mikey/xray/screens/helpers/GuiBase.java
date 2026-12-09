@@ -2,12 +2,13 @@ package pro.mikey.xray.screens.helpers;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -30,7 +31,7 @@ public abstract class GuiBase extends Screen {
         this.hasSide = hasSide;
     }
 
-    public abstract void renderExtra(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTicks);
+    public abstract void renderExtra(GuiGraphicsExtractor guiGraphics);
 
     @Override
     public boolean charTyped(CharacterEvent characterEvent) {
@@ -44,21 +45,21 @@ public abstract class GuiBase extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTicks) {
-        super.extractBackground(guiGraphics, x, y, partialTicks);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
 
         int width = this.width;
         int height = this.height;
         if (this.hasSide) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, getBackground(), width / 2 + 60, height / 2 - 180 / 2, 0, 0, 150, 180, 150, 180);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, getBackground(), width / 2 - 150, height / 2 - 118, 0, 0, this.backgroundWidth, this.backgroundHeight, this.backgroundWidth, this.backgroundHeight);
+            guiGraphics.blit(GuiPipeline.TEXTURED, getBackground(), width / 2 + 60, height / 2 - 180 / 2, 0, 0, 150, 180, 150, 180);
+            guiGraphics.blit(GuiPipeline.TEXTURED, getBackground(), width / 2 - 150, height / 2 - 118, 0, 0, this.backgroundWidth, this.backgroundHeight, this.backgroundWidth, this.backgroundHeight);
 
             if (hasSideTitle())
                 guiGraphics.text(getFontRender(), this.sideTitle, width / 2 + 80, height / 2 - 77, 0xFFFFFF00);
         }
 
         if (!this.hasSide)
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, getBackground(), width / 2 - this.backgroundWidth / 2 + 1, height / 2 - this.backgroundHeight / 2, 0, 0, this.backgroundWidth, this.backgroundHeight, this.backgroundWidth, this.backgroundHeight);
+            guiGraphics.blit(GuiPipeline.TEXTURED, getBackground(), width / 2 - this.backgroundWidth / 2 + 1, height / 2 - this.backgroundHeight / 2, 0, 0, this.backgroundWidth, this.backgroundHeight, this.backgroundWidth, this.backgroundHeight);
 
         if (hasTitle()) {
             if (this.hasSide)
@@ -69,10 +70,13 @@ public abstract class GuiBase extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTicks) {
-        super.extractRenderState(guiGraphics, x, y, partialTicks);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        super.extractRenderState(guiGraphics);
 
-        renderExtra(guiGraphics, x, y, partialTicks);
+        renderExtra(guiGraphics);
+
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
 
         for (GuiEventListener button : this.children()) {
             if (button instanceof SupportButton && ((SupportButton) button).isHovered()) {
@@ -82,7 +86,7 @@ public abstract class GuiBase extends Screen {
                     tooltipComponents.add(ClientTooltipComponent.create(component));
                 }
 
-                guiGraphics.tooltip(getFontRender(), tooltipComponents, x, y, DefaultTooltipPositioner.INSTANCE, null, false);
+                guiGraphics.tooltip(getFontRender(), tooltipComponents, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, null, 0);
             }
         }
     }

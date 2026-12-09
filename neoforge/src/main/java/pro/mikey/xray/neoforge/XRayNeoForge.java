@@ -1,6 +1,7 @@
 package pro.mikey.xray.neoforge;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -41,7 +42,7 @@ public class XRayNeoForge {
 	}
 
 	private void registerGuiLayer(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(GUI_LAYER_ID, (guiGraphics, tickCounter) -> HudOverlay.renderGameOverlayEvent(guiGraphics));
+		event.registerAboveAll(GUI_LAYER_ID, HudOverlay::renderGameOverlayEvent);
 	}
 
 	private void onWorldRenderLast(RenderLevelStageEvent.AfterLevel event) {
@@ -49,7 +50,7 @@ public class XRayNeoForge {
 	}
 
 	private void registerRenderPipeline(RegisterRenderPipelinesEvent event) {
-		event.registerPipeline(OutlineRender.NO_DEPTH_LINES_PIPELINE);
+		event.registerStaticPipeline(OutlineRender.NO_DEPTH_LINES_PIPELINE, RenderPassLayouts.COLOR_DEPTH);
 	}
 
 	public void onClientSetup(FMLClientSetupEvent event) {

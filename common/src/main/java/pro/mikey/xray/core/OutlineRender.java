@@ -1,5 +1,6 @@
 package pro.mikey.xray.core;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -12,7 +13,7 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicGpuData;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
@@ -57,7 +58,7 @@ public class OutlineRender {
 		RenderTarget mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 		try (RenderPass renderPass = RenderSystem.getDevice()
 				.createCommandEncoder()
-				.createRenderPass(() -> "XRay outlines", mainTarget.getColorTextureView(), Optional.empty(), mainTarget.getDepthTextureView(), OptionalDouble.empty())) {
+				.createRenderPass(() -> "XRay outlines", RenderPassLayouts.COLOR_DEPTH, mainTarget.getColorTextureView(), Optional.empty(), mainTarget.getDepthTextureView(), OptionalDouble.empty())) {
 			renderBlocks(renderPass, modelViewMatrix);
 		}
 	}
@@ -157,7 +158,7 @@ public class OutlineRender {
 			renderPass.setVertexBuffer(0, holder.vertexBuffer.slice());
 			renderPass.setIndexBuffer(gpuBuffer, indices.type());
 			renderPass.setUniform("DynamicTransforms", gpubufferslice[0]);
-			renderPass.setPipeline(RenderSystem.getCompiledPipeline(NO_DEPTH_LINES_PIPELINE));
+			renderPass.setPipeline(RenderSystem.getCompiledPipeline(NO_DEPTH_LINES_PIPELINE, renderPass.activeSubpass()));
 			renderPass.drawIndexed(holder.indexCount, 1, 0, 0, 0);
 		}
 	}

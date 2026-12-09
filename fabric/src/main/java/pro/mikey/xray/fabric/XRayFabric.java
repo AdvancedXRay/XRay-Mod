@@ -25,7 +25,7 @@ public class XRayFabric implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::clientTickEvent);
         ClientLifecycleEvents.CLIENT_STARTED.register((mc) -> ClientController.onSetup());
 
-        HudElementRegistry.addLast(HUD_ELEMENT_ID, (guiGraphics, tickCounter) -> HudOverlay.renderGameOverlayEvent(guiGraphics));
+        HudElementRegistry.addLast(HUD_ELEMENT_ID, HudOverlay::renderGameOverlayEvent);
     }
 
     private void clientTickEvent(Minecraft mc) {

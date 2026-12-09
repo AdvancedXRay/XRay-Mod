@@ -250,7 +250,7 @@ public class ScanManageScreen extends GuiBase {
     }
 
     @Override
-    public void renderExtra(GuiGraphicsExtractor graphics, int x, int y, float partialTicks) {
+    public void renderExtra(GuiGraphicsExtractor graphics) {
         if (!search.isFocused() && search.getValue().isEmpty()) {
             graphics.text(getFontRender(), I18n.get("xray.single.search"), getWidth() / 2 - 130, getHeight() / 2 - 101, Color.GRAY.getRGB());
         }
@@ -352,7 +352,7 @@ public class ScanManageScreen extends GuiBase {
                 this.editButton = SpriteIconButton.builder(Component.translatable("xray.tooltips.edit_entry"), btn -> this.edit(), true)
                         .sprite(EDIT_ICON, 12, 12)
                         .size(18, 18)
-                        .narration(narration -> Component.translatable("xray.narration.edit_entry", entry.name()))
+                        .createNarration(na -> Component.translatable("xray.narration.edit_entry", entry.name()))
                         .build();
                 this.editButton.setTooltip(Tooltip.create(Component.translatable("xray.tooltips.edit_entry")));
             }
@@ -362,7 +362,7 @@ public class ScanManageScreen extends GuiBase {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovering, float partialTicks) {
+            public void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovered) {
                 int left = this.getContentX();
                 int right = this.getContentRight() - INSET;
                 int middle = this.getContentYMiddle();
@@ -383,8 +383,8 @@ public class ScanManageScreen extends GuiBase {
                 Component name = Component.literal(this.entry.name()).withStyle(this.entry.enabled() ? ChatFormatting.WHITE : ChatFormatting.GRAY);
                 guiGraphics.textRenderer().acceptScrolling(name, nameLeft, nameLeft, nameRight, this.getContentY(), this.getContentBottom());
 
-                this.editButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
-                this.enabledBox.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+                this.editButton.extractRenderState(guiGraphics);
+                this.enabledBox.extractRenderState(guiGraphics);
             }
 
             @Override

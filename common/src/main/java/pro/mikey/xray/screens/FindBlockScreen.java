@@ -75,9 +75,9 @@ public class FindBlockScreen extends GuiBase {
     }
 
     @Override
-    public void renderExtra(GuiGraphicsExtractor graphics, int x, int y, float partialTicks) {
-        search.extractRenderState(graphics, x, y, partialTicks);
-        blockList.extractRenderState(graphics, x, y, partialTicks);
+    public void renderExtra(GuiGraphicsExtractor graphics) {
+        search.extractRenderState(graphics);
+        blockList.extractRenderState(graphics);
     }
 
     @Override
@@ -142,18 +142,6 @@ public class FindBlockScreen extends GuiBase {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovering, float partialTicks) {
-                Font font = this.parent.minecraft.font;
-
-                var registryName = BuiltInRegistries.BLOCK.getKey(this.block);
-
-                guiGraphics.text(font, this.block.getName().getString(), this.getContentX() + 25, this.getContentY() + 7, Color.WHITE.getRGB());
-                guiGraphics.text(font, registryName.getNamespace(), this.getContentX() + 25, this.getContentY() + 17, Color.GRAY.getRGB());
-
-                guiGraphics.item(this.stack, this.getContentX(), this.getContentY() + 7);
-            }
-
-            @Override
             public Component getNarration() {
                 return Component.empty();
             }
@@ -162,6 +150,18 @@ public class FindBlockScreen extends GuiBase {
             public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
                 this.parent.setSelected(this);
                 return false;
+            }
+
+            @Override
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+                Font font = this.parent.minecraft.font;
+
+                var registryName = BuiltInRegistries.BLOCK.getKey(this.block);
+
+                graphics.text(font, this.block.getName().getString(), this.getContentX() + 25, this.getContentY() + 7, Color.WHITE.getRGB());
+                graphics.text(font, registryName.getNamespace(), this.getContentX() + 25, this.getContentY() + 17, Color.GRAY.getRGB());
+
+                graphics.item(this.stack, this.getContentX(), this.getContentY() + 7);
             }
         }
     }

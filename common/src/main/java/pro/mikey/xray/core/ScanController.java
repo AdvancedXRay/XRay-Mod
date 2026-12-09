@@ -9,11 +9,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import pro.mikey.xray.XRay;
 import pro.mikey.xray.core.scanner.ScanStore;
 import pro.mikey.xray.core.scanner.ScanType;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -42,6 +45,13 @@ public enum ScanController {
 
     public final Map<ChunkPos, Set<OutlineRenderTarget>> syncRenderList = Collections.synchronizedMap(new HashMap<>()); // this is accessed by threads
     private ChunkPos lastChunkPos = null;
+
+    // Chunks that currently have a scan queued or running, so we never submit the same chunk twice
+    private final Map<ChunkPos, ChunkScanTask> inFlightScans = new ConcurrentHashMap<>();
+
+    // True when a chunk in range wasn't loaded on the client yet. Scanning it would read an EmptyLevelChunk (all air),
+    // cache an empty result and never rescan it, so we keep retrying each tick until it arrives.
+    private boolean hasPendingChunks = false;
 
     public final ScanStore scanStore = new ScanStore();
 
@@ -92,7 +102,7 @@ public enum ScanController {
     }
 
     public int getRadius() {
-        return Mth.clamp(XRay.config().radius.get(), 0, maxStepsToScan) * 3;
+        return Math.clamp(XRay.config().radius.get(), 0, maxStepsToScan) * 3;
     }
 
     public int getHalfRange() {
@@ -136,14 +146,17 @@ public enum ScanController {
             return;
         }
 
-        if (isXRayActive() && (force || playerHasMoved())) {
+        if (isXRayActive() && (force || playerHasMoved() || hasPendingChunks)) {
             updatePlayerPosition(); // since we're about to run, update the last known position
 
             if (force) {
                 // Clear the render list if we are forcing a scan
                 syncRenderList.clear();
                 OutlineRender.clearVBOs(); // Clear the VBOs as well
+                inFlightScans.clear();
             }
+
+            hasPendingChunks = false;
 
             if (this.scanStore.activeScanTargets().isEmpty() && !isLavaActive()) {
                 return;
@@ -181,9 +194,42 @@ public enum ScanController {
                 syncRenderList.remove(chunk);
             }
 
+            // Anything still scanning that is now out of range should be discarded when it finishes
+            var inRange = new HashSet<>(chunksToScan);
+            inFlightScans.keySet().removeIf(chunk -> !inRange.contains(chunk));
+
+            var level = player.level();
             for (ChunkPos chunk : newChunks) {
-                SCANNER.submit(new ChunkScanTask(player.level(), chunk));
+                // Grab the chunk on the game thread and hand that exact instance to the scanner. Looking blocks up through
+                // the level from the scanner threads could read air for chunks that were loaded.
+                if (!(level.getChunk(chunk.x(), chunk.z(), ChunkStatus.FULL, false) instanceof LevelChunk levelChunk)) {
+                    // Not received from the server yet, try again next tick
+                    hasPendingChunks = true;
+                    continue;
+                }
+
+                if (!inFlightScans.containsKey(chunk)) {
+                    var task = new ChunkScanTask(level, levelChunk, chunk);
+                    inFlightScans.put(chunk, task);
+                    SCANNER.submit(task);
+                }
             }
+        }
+    }
+
+    /**
+     * Called from the scanner threads. Results are only accepted if this task is still the current scan for the chunk,
+     * so scans for chunks that left the range, or that were superseded by a forced rescan, are discarded.
+     *
+     * @param results the found targets, or null if the scan failed (the chunk is then retried on a later request)
+     */
+    void onScanFinished(ChunkPos pos, ChunkScanTask task, Set<OutlineRenderTarget> results) {
+        if (!inFlightScans.remove(pos, task)) {
+            return;
+        }
+
+        if (results != null) {
+            syncRenderList.put(pos, results);
         }
     }
 

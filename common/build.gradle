@@ -23,7 +23,7 @@ dependencies {
 
     compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
 
-    compileOnly "curse.maven:irisshaders-455508:${iris_version}"
+//    compileOnly "curse.maven:irisshaders-455508:${iris_version}"
 }
 
 test {
