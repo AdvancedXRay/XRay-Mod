@@ -1,0 +1,75 @@
+{
+  "xray.mod_name": "Advanced XRay",
+  "xray.debug.init": "بدأ تشغيل XRay",
+
+  "xray.single.cancel": "إلغاء",
+  "xray.single.add": "إضافة",
+  "xray.single.delete": "حذف",
+  "xray.single.save": "حفظ",
+  "xray.single.tools": "الأدوات",
+  "xray.single.close": "إغلاق",
+  "xray.single.search": "بحث",
+  "xray.single.reset": "استعادة الإعدادات الافتراضية",
+  "xray.single.clear_all": "حذف الكل",
+
+  "xray.overlay": "XRay مفعّل",
+
+  "xray.color.red": "الأحمر: %s",
+  "xray.color.green": "الأخضر: %s",
+  "xray.color.blue": "الأزرق: %s",
+  "xray.color.alpha": "الشفافية: %s",
+
+  "xray.input.gui": "الاسم في الواجهة",
+  "xray.input.add": "إضافة كتلة",
+  "xray.input.add_hand": "إضافة الكتلة التي في اليد",
+  "xray.input.add_look": "إضافة ما تنظر إليه",
+  "xray.input.distance": "المسافة: %s",
+  "xray.input.show-lava": "إظهار الحمم: %s",
+  "xray.input.toggle_oredict": "استخدام القاموس",
+
+  "xray.title.config": "إعداد الكتلة",
+  "xray.title.edit": "تعديل الكتلة",
+  "xray.title.edit_meta": "تعديل البيانات الوصفية",
+
+  "xray.chat.first-time": "§6شكرًا لاستخدامك Advanced XRay، §rيمكنك فتح القائمة بالضغط على §a[%s§a] §rوتشغيل XRay بالضغط على §a[%s§a]§r.",
+  "xray.chat.first-time-line-2": "يمكن تغيير هذه المفاتيح من الإعدادات -> الخيارات -> التحكم -> اختصارات المفاتيح. §cستظهر هذه الرسالة مرة واحدة فقط.",
+
+  "xray.message.missing_input": "يجب أن تملأ كل الحقول",
+  "xray.message.already_exists": "أُضيفت هذه الكتلة بالفعل إلى قائمة الكتل",
+  "xray.message.added_block": "أُضيفت %s بنجاح.",
+  "xray.message.updated_block": "حُدّث الإدخال",
+  "xray.message.remove_block": "أُزيلت %s",
+  "xray.message.block_exists": "%s موجودة بالفعل. يُرجى إدخال اسم مختلف.",
+  "xray.message.unknown": "يبدو أن الكتلة التي حاولت تعديلها غير موجودة.",
+  "xray.message.removed": "أُزيلت %s بنجاح.",
+  "xray.message.config_missing": "لم يُعثر على ملف الإعدادات. يجري إنشاؤه الآن.",
+  "xray.message.invalid_hand": "يجب أن يكون %s كتلة",
+  "xray.message.thats_odd": "حدث خطأ ما؟ نعتذر عن ذلك. افتح بلاغًا إذا استمر حدوث هذا",
+  "xray.message.nothing_infront": "أنت لا تنظر إلى أي شيء، أليس كذلك؟",
+  "xray.message.not_a_number": "{%s} ليس رقمًا. يُرجى استخدام رقم للبيانات الوصفية",
+  "xray.message.meta_not_supported": "{%s} ليست بيانات وصفية صالحة لـ {%s}",
+  "xray.message.state_warning": "تحذير، سيقصرك هذا على الكتل\nالافتراضية. استخدم ما تنظر إليه أو ما في يدك للحصول\nعلى الكتلة الدقيقة التي تحتاجها.\nفي بعض الحالات (الصناديق) قد يكون هذا ما تحتاج إلى فعله،\nوفي هذه الحالة يكون هذا هو الخيار الصحيح.",
+
+  "xray.tooltips.add_block": "اختر كتلة لإضافتها إلى الكتل المكشوفة بـ XRay\nيستخدم هذا الإعدادات الافتراضية للكتلة، وإذا كنت تحتاج إلى كتلة محددة\nفاستخدم 'إضافة ما تنظر إليه'.",
+  "xray.tooltips.add_block_in_hand": "يختار تلقائيًا الكتلة التي\nفي يدك لإضافتها إلى القائمة.",
+  "xray.tooltips.add_block_looking_at": "يختار تلقائيًا الكتلة التي\nتنظر إليها لإضافتها إلى القائمة.",
+  "xray.tooltips.show_lava": "يعرض الحمم باللون الأحمر مثل أي كتلة عادية.\nانتبه! إنها حارقة.",
+  "xray.tooltips.distance": "تحذير: النطاق الأكبر سيسبب تأخيرًا لثانية أثناء التحديث.",
+  "xray.tooltips.reset_defaults": "إعادة قائمة XRay إلى الخامات الافتراضية.",
+  "xray.tooltips.clear_all": "حذف كل الكتل من قائمة XRay.",
+  "xray.tooltips.edit_entry": "تعديل",
+  "xray.narration.edit_entry": "تعديل %s",
+
+
+  "xray.config.toggle": "تشغيل/إيقاف XRay",
+  "xray.config.open": "فتح قائمة XRay",
+
+  "xray.confirm.reset_defaults.title": "استعادة الإعدادات الافتراضية؟",
+  "xray.confirm.reset_defaults.body": "سيستبدل هذا قائمة XRay بالخامات الافتراضية. ستفقد أي كتل أضفتها أو عدّلتها.",
+  "xray.confirm.reset_defaults.confirm": "استعادة",
+  "xray.confirm.clear_all.title": "حذف كل الكتل؟",
+  "xray.confirm.clear_all.body": "سيزيل هذا كل كتلة من قائمة XRay. لا يمكن التراجع عن هذا.",
+  "xray.confirm.clear_all.confirm": "حذف الكل",
+  "xray.toggle.activated": "فُعّل XRay",
+  "xray.toggle.deactivated": "أُوقف XRay"
+}
