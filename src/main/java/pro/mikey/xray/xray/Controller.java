@@ -1,10 +1,13 @@
 package pro.mikey.xray.xray;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import pro.mikey.xray.Configuration;
@@ -12,9 +15,9 @@ import pro.mikey.xray.store.BlockStore;
 import pro.mikey.xray.utils.RenderBlockProps;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 public class Controller {
     private static final int maxStepsToScan = 5;
@@ -32,8 +35,10 @@ public class Controller {
     }};
 
     private static ChunkPos lastChunkPos = null;
+    private static Level lastScanLevel;
+    private static final Set<BlockPos> changedDuringScan = new HashSet<>();
 
-    public static final Set<RenderBlockProps> syncRenderList = Collections.synchronizedSet(new HashSet<>()); // this is accessed by threads
+    public static final Set<RenderBlockProps> syncRenderList = new HashSet<>();
 
     /**
      * Global blockStore used for:
@@ -60,6 +65,7 @@ public class Controller {
         if (!xrayActive) // enable drawing
         {
             syncRenderList.clear(); // first, clear the buffer
+            Render.requestedRefresh = true;
             xrayActive = true; // then, enable drawing
             requestBlockFinder(true); // finally, force a refresh
 
@@ -129,8 +135,15 @@ public class Controller {
                 plyChunkPos.z > lastChunkPos.z + range || plyChunkPos.z < lastChunkPos.z - range;
     }
 
-    private static void updatePlayerPosition() {
-        lastChunkPos = Minecraft.getInstance().player.chunkPosition();
+    public static void onBlockUpdate(Level level, BlockPos pos) {
+        if (!isXRayActive() || Minecraft.getInstance().level != level) {
+            return;
+        }
+
+        if (isSearching && lastScanLevel == level) {
+            changedDuringScan.add(pos.immutable());
+        }
+        RenderEnqueue.checkBlock(pos, level.getBlockState(pos));
     }
 
     /**
@@ -142,21 +155,48 @@ public class Controller {
      *
      * @param force should we force a block scan even if the player hasn't moved?
      */
-    public static synchronized void requestBlockFinder(boolean force) {
-        if (isXRayActive() && (force || playerHasMoved()) && !isSearching) // world/player check done by xrayActive()
-        {
-            updatePlayerPosition(); // since we're about to run, update the last known position
-            Util.backgroundExecutor().execute(() -> {
-                isSearching = true;
-                // Scan for the blocks
-                Set<RenderBlockProps> c = RenderEnqueue.blockFinder();
-                syncRenderList.clear();
-                syncRenderList.addAll(c);
-                isSearching = false;
-
-                // Tell the render to update
-                Render.requestedRefresh = true;
-            });
+    public static void requestBlockFinder(boolean force) {
+        if (!isXRayActive()) {
+            return;
         }
+
+        Minecraft client = Minecraft.getInstance();
+        Level level = client.level;
+        if (force || lastScanLevel != level) {
+            lastChunkPos = null;
+        }
+        if (isSearching || !playerHasMoved()) {
+            return;
+        }
+
+        lastScanLevel = level;
+        ChunkPos center = client.player.chunkPosition();
+        lastChunkPos = center;
+        int range = getHalfRange();
+        var targetColors = RenderEnqueue.activeTargetColors();
+        boolean showLava = isLavaActive();
+        isSearching = true;
+        CompletableFuture
+                .supplyAsync(() -> RenderEnqueue.blockFinder(level, center, range, targetColors, showLava),
+                        Util.backgroundExecutor())
+                .whenCompleteAsync((result, error) -> {
+                    try {
+                        if (error != null) {
+                            LogUtils.getLogger().error("Advanced XRay block scan failed", error);
+                            return;
+                        }
+                        if (isXRayActive() && client.level == level && lastChunkPos != null) {
+                            syncRenderList.clear();
+                            syncRenderList.addAll(result);
+                            for (BlockPos pos : changedDuringScan) {
+                                RenderEnqueue.checkBlock(pos, level.getBlockState(pos));
+                            }
+                            Render.requestedRefresh = true;
+                        }
+                    } finally {
+                        changedDuringScan.clear();
+                        isSearching = false;
+                    }
+                }, client);
     }
 }
