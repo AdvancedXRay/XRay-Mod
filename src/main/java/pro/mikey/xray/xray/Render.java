@@ -20,9 +20,12 @@ public class Render {
     public static boolean requestedRefresh = false;
 
 	static void renderBlocks(RenderLevelStageEvent event) {
-        if (vertexBuffer == null || requestedRefresh) {
+        if (requestedRefresh) {
             requestedRefresh = false;
-            vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            if (vertexBuffer != null) {
+                vertexBuffer.close();
+                vertexBuffer = null;
+            }
 
             Tesselator tessellator = Tesselator.getInstance();
             BufferBuilder buffer = tessellator.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
@@ -79,13 +82,12 @@ public class Render {
 
             MeshData build = buffer.build();
             if (build == null) {
-                vertexBuffer = null;
                 return;
-            } else {
-                vertexBuffer.bind();
-                vertexBuffer.upload(build);
-                VertexBuffer.unbind();
             }
+            vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            vertexBuffer.bind();
+            vertexBuffer.upload(build);
+            VertexBuffer.unbind();
         }
 
         if (vertexBuffer != null) {

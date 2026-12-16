@@ -1,126 +1,99 @@
 package pro.mikey.xray.xray;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import org.apache.commons.lang3.tuple.Pair;
 import pro.mikey.xray.utils.BlockData;
 import pro.mikey.xray.utils.RenderBlockProps;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 public class RenderEnqueue {
-	/**
-	 * Use Controller.requestBlockFinder() to trigger a scan.
-	 */
-	public static Set<RenderBlockProps> blockFinder() {
-        HashMap<UUID, BlockData> blocks = Controller.getBlockStore().getStore();
-        if ( blocks.isEmpty() ) {
-            return new HashSet<>(); // no need to scan the region if there's nothing to find
+    static Map<String, Integer> activeTargetColors() {
+        Map<String, Integer> colors = new HashMap<>();
+        for (BlockData data : Controller.getBlockStore().getStore().values()) {
+            if (data.isDrawing()) {
+                colors.put(data.getBlockName(), data.getColor());
+            }
+        }
+        return colors;
+    }
+
+    /**
+     * Use Controller.requestBlockFinder() to trigger a scan.
+     */
+    static Set<RenderBlockProps> blockFinder(Level world, ChunkPos center, int range,
+                                            Map<String, Integer> targetColors, boolean showLava) {
+        Set<RenderBlockProps> renderQueue = new HashSet<>();
+        if (targetColors.isEmpty() && !showLava) {
+            return renderQueue;
         }
 
-		final Level world = Minecraft.getInstance().level;
-        final Player player = Minecraft.getInstance().player;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = center.x - range; i <= center.x + range; i++) {
+            int chunkStartX = i << 4;
+            for (int j = center.z - range; j <= center.z + range; j++) {
+                int chunkStartZ = j << 4;
+                for (int x = chunkStartX; x < chunkStartX + 16; x++) {
+                    for (int z = chunkStartZ; z < chunkStartZ + 16; z++) {
+                        for (int y = world.getMinBuildHeight(); y < world.getMaxBuildHeight(); y++) {
+                            BlockState state = world.getBlockState(pos.set(x, y, z));
+                            Integer color = lavaColor(state, showLava);
+                            if (color == null) {
+                                String name = targetName(state);
+                                color = name == null ? null : targetColors.get(name);
+                            }
+                            if (color != null) {
+                                renderQueue.add(new RenderBlockProps(x, y, z, color));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return renderQueue;
+    }
 
-		// Something is fatally wrong
-        if( world == null || player == null ) {
-			return new HashSet<>();
-		}
+    static void checkBlock(BlockPos pos, BlockState state) {
+        Integer color = lavaColor(state, Controller.isLavaActive());
+        if (color == null) {
+            String name = targetName(state);
+            var data = name == null ? null : Controller.getBlockStore().getStoreByReference(name);
+            if (data != null && data.getKey().isDrawing()) {
+                color = data.getKey().getColor();
+            }
+        }
 
-		final Set<RenderBlockProps> renderQueue = new HashSet<>();
+        boolean removed = Controller.syncRenderList.remove(new RenderBlockProps(pos, 0));
+        if (color != null) {
+            Controller.syncRenderList.add(new RenderBlockProps(pos.immutable(), color));
+        }
+        if (removed || color != null) {
+            Render.requestedRefresh = true;
+        }
+    }
 
-		int range = Controller.getHalfRange();
+    private static Integer lavaColor(BlockState state, boolean showLava) {
+        if (showLava) {
+            var fluid = state.getFluidState().getType();
+            if (fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA) {
+                return 0xff0000;
+            }
+        }
+        return null;
+    }
 
-		int cX = player.chunkPosition().x;
-		int cZ = player.chunkPosition().z;
-
-		BlockState currentState;
-		FluidState currentFluid;
-
-		Pair<BlockData, UUID> dataWithUUID;
-		ResourceLocation block;
-
-		for (int i = cX - range; i <= cX + range; i++) {
-			int chunkStartX = i << 4;
-			for (int j = cZ - range; j <= cZ + range; j++) {
-				int chunkStartZ = j << 4;
-
-				for (int k = chunkStartX; k < chunkStartX + 16; k++) {
-					for (int l = chunkStartZ; l < chunkStartZ + 16; l++) {
-						for (int m = world.getMinBuildHeight(); m < world.getMaxBuildHeight(); m++) {
-							BlockPos pos = new BlockPos(k, m, l);
-
-							currentState = world.getBlockState(pos);
-							currentFluid = currentState.getFluidState();
-
-							if( (currentFluid.getType() == Fluids.LAVA || currentFluid.getType() == Fluids.FLOWING_LAVA) && Controller.isLavaActive() ) {
-								renderQueue.add(new RenderBlockProps(pos.getX(), pos.getY(), pos.getZ(), 0xff0000));
-								continue;
-							}
-
-							// Reject blacklisted blocks
-							if( Controller.blackList.contains(currentState.getBlock()) )
-								continue;
-
-							block = BuiltInRegistries.BLOCK.getKey(currentState.getBlock());
-							if( block == null )
-								continue;
-
-							dataWithUUID = Controller.getBlockStore().getStoreByReference(block.toString());
-							if( dataWithUUID == null )
-								continue;
-
-							if( dataWithUUID.getKey() == null || !dataWithUUID.getKey().isDrawing() ) // fail safe
-								continue;
-
-							// Push the block to the render queue
-							renderQueue.add(new RenderBlockProps(pos.getX(), pos.getY(), pos.getZ(), dataWithUUID.getKey().getColor()));
-						}
-					}
-				}
-			}
-		}
-
-		return renderQueue;
-	}
-
-	/**
-	 * Single-block version of blockFinder. Can safely be called directly
-	 * for quick block check.
-	 * @param pos the BlockPos to check
-	 * @param state the current state of the block
-	 * @param add true if the block was added to world, false if it was removed
-	 */
-	public static void checkBlock(BlockPos pos, BlockState state, boolean add )
-	{
-		if ( !Controller.isXRayActive() || Controller.getBlockStore().getStore().isEmpty() )
-		    return; // just pass
-
-		// If we're removing then remove :D
-		if( !add ) {
-			boolean removed = Controller.syncRenderList.remove(new RenderBlockProps(pos, 0));
-			if (removed) {
-				Render.requestedRefresh = true;
-			}
-			return;
-		}
-
-		ResourceLocation block = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-		if( block == null )
-			return;
-
-		Pair<BlockData, UUID> dataWithUUID = Controller.getBlockStore().getStoreByReference(block.toString());
-		if( dataWithUUID == null || dataWithUUID.getKey() == null || !dataWithUUID.getKey().isDrawing() )
-			return;
-
-		// the block was added to the world, let's add it to the drawing buffer
-		Controller.syncRenderList.add(new RenderBlockProps(pos, dataWithUUID.getKey().getColor()) );
-		Render.requestedRefresh = true;
-	}
+    private static String targetName(BlockState state) {
+        if (state.isAir() || Controller.blackList.contains(state.getBlock())) {
+            return null;
+        }
+        var key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return key == null ? null : key.toString();
+    }
 }
